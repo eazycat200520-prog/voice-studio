@@ -1,0 +1,16 @@
+{
+  "name": "استوديو الصوت — نص لصوت وتغيير صوت",
+  "short_name": "استوديو الصوت",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#080c18",
+  "theme_color": "#0b1020",
+  "description": "حوّل أي نص لصوت طبيعي بالعربي، وغيّر أي تسجيل لصوت تاني.",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
