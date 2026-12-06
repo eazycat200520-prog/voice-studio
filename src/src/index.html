@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>استوديو الصوت — نص لصوت وتغيير صوت</title>
+<meta name="description" content="حوّل أي نص مكتوب لصوت طبيعي بالعربي، وغيّر أي تسجيل لصوت تاني. تطبيق ويب يشتغل من المتصفح.">
+<meta name="theme-color" content="#0b1020">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">🎙</div>
+    <div>
+      <h1>استوديو الصوت</h1>
+      <p>اكتب نص، خد صوت. أو غيّر صوتك لصوت تاني.</p>
+    </div>
+  </div>
+  <div class="badges">
+    <span class="badge" id="engineBadge">…</span>
+    <span class="badge" id="modeBadge">نسخة تجريبية</span>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="tts" role="tab">نص ← صوت</button>
+  <button class="tab" data-tab="vc" role="tab">تغيير الصوت</button>
+  <button class="tab" data-tab="account" role="tab">الاشتراك</button>
+</nav>
+
+<main>
+  <section id="tab-tts" class="panel">
+    <div class="card">
+      <label class="field-label" for="text">النص</label>
+      <textarea id="text" maxlength="5000" placeholder="اكتب هنا الجملة اللي عايز تسمعها بصوت… مثال: لو بتدور على أكل بيتي طعمه زي بيت مامتك، مطعمنا مستنيك كل يوم من الضهر."></textarea>
+      <div class="meta-row">
+        <span id="counter" class="counter">0 / 300 حرف</span>
+        <button id="clearBtn" class="link-btn" type="button">مسح</button>
+      </div>
+
+      <div class="controls">
+        <label class="control">
+          <span>الصوت</span>
+          <select id="voiceSelect"></select>
+        </label>
+        <label class="control">
+          <span>السرعة <output id="rateOut">عادي</output></span>
+          <input id="rate" type="range" min="-40" max="40" value="0" step="5">
+        </label>
+        <label class="control">
+          <span>النغمة <output id="pitchOut">عادي</output></span>
+          <input id="pitch" type="range" min="-30" max="30" value="0" step="5">
+        </label>
+      </div>
+
+      <div class="actions">
+        <button id="generateBtn" class="primary" type="button">ولّد الصوت</button>
+        <button id="stopBtn" class="ghost" type="button" hidden>إيقاف</button>
+      </div>
+      <div id="status" class="status" role="status"></div>
+
+      <div id="result" class="result" hidden>
+        <audio id="player" controls preload="metadata"></audio>
+        <div class="result-actions">
+          <a id="downloadBtn" class="ghost" download="voice-over.mp3" href="#">تحميل الملف</a>
+          <span id="resultMeta" class="muted"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card compact">
+      <div class="examples-title">جرّب مثال جاهز</div>
+      <div class="chips" id="examples"></div>
+    </div>
+  </section>
+
+  <section id="tab-vc" class="panel" hidden>
+    <div class="card">
+      <div class="field-label">١. اختار الملف الصوتي</div>
+      <div class="dropzone" id="dropzone">
+        <input id="audioInput" type="file" accept="audio/*" hidden>
+        <button id="pickBtn" class="ghost" type="button">اختار ملف صوتي</button>
+        <button id="recordBtn" class="ghost" type="button">سجّل من المايك</button>
+        <div class="muted" id="fileInfo">MP3 أو WAV أو M4A — لحد ٢٠ ميجا</div>
+      </div>
+
+      <div class="field-label spaced">٢. اختار الصوت الجديد</div>
+      <div class="chips" id="presets"></div>
+
+      <div class="actions">
+        <button id="convertBtn" class="primary" type="button" disabled>غيّر الصوت</button>
+      </div>
+      <div id="vcStatus" class="status" role="status"></div>
+
+      <div id="vcResult" class="result" hidden>
+        <div class="ab">
+          <div><div class="muted">قبل</div><audio id="vcBefore" controls preload="metadata"></audio></div>
+          <div><div class="muted">بعد</div><audio id="vcAfter" controls preload="metadata"></audio></div>
+        </div>
+        <div class="result-actions">
+          <a id="vcDownload" class="ghost" download="voice-changed.wav" href="#">تحميل النتيجة</a>
+          <span id="vcMeta" class="muted"></span>
+        </div>
+      </div>
+    </div>
+    <div class="card compact">
+      <p class="muted">التغيير هنا بيعدّل بصمة الصوت (النغمة والتخشين واللون) وبيحافظ على الكلام والزمن. تحويل الصوت بالذكاء الاصطناعي (Seed-VC أو ElevenLabs) متاح كخانة منفصلة في الكود، ومحتاج سيرفر.</p>
+    </div>
+  </section>
+
+  <section id="tab-account" class="panel" hidden>
+    <div class="card">
+      <h2>الاشتراك</h2>
+      <p class="muted" id="gateState"></p>
+      <div class="plan" id="planBox">
+        <div class="plan-head">
+          <span>الخطة الشهرية</span>
+          <strong id="planPrice">٩ دولار / شهر</strong>
+        </div>
+        <ul class="plan-list">
+          <li>٥٠٠٠ حرف في المرة</li>
+          <li>تحميل ملفات MP3</li>
+          <li>تغيير الصوت بلا حدود</li>
+          <li>أصوات مصرية إضافية</li>
+        </ul>
+        <button id="subscribeBtn" class="primary" type="button">اشترك</button>
+        <p class="muted small" id="planNote"></p>
+      </div>
+      <div class="usage">
+        <div><span class="muted">استخدامك النهاردة</span><strong id="usageCount">0</strong></div>
+        <button id="resetUsage" class="link-btn" type="button">تصفير العدّاد (تجربة)</button>
+      </div>
+    </div>
+    <div class="card compact">
+      <p class="muted small">بوابة الاشتراك متصلة بمفتاح واحد في <code>js/config.js</code>. لما تحط رابط الدفع (Lemon Squeezy أو Gumroad) وتخلي <code>enabled: true</code>، التطبيق هيقفل الميزات المدفوعة ويطلب اشتراك.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>استوديو الصوت — نسخة أولى</span>
+  <span id="engineFoot"></span>
+</footer>
+
+<div class="modal" id="paywall" hidden>
+  <div class="modal-card">
+    <h3>الحد المجاني خلص</h3>
+    <p>النسخة المجانية بتسمح بـ <span id="paywallLimit">5</span> توليدات و<span id="paywallChars">300</span> حرف في المرة. اشترك عشان تكمل من غير حدود.</p>
+    <button id="paywallSubscribe" class="primary" type="button">اشترك دلوقتي</button>
+    <button id="paywallClose" class="link-btn" type="button">بعدين</button>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/engines.js"></script>
+<script src="js/voicechange.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
