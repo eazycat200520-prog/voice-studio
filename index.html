@@ -286,7 +286,7 @@ code{background:#0b132a;border:1px solid var(--line);padding:1px 6px;border-radi
 window.APP_CONFIG = {
   // المحرك الافتراضي: 'proxy' (سيرفر Cloudflare مجاني بيشغّل أصوات مايكروسوفت المصرية)
   // البدائل: 'edge' (اتصال مباشر — بيشتغل من السيرفر بس) أو 'azure' (بمفتاح) أو 'browser' (صوت المتصفح)
-  engine: 'proxy',
+  engine: 'library',
 
   // رابط سيرفر الصوت (Cloudflare Worker) — غيّره لو نشرت واحد تاني
   ttsProxy: 'https://voice-studio-tts.eazycat200520.workers.dev/',
@@ -483,6 +483,58 @@ window.APP_CONFIG = {
     }
   }
 
+
+  /* ---------- محرك ١ب: مكتبة الأصوات المصرية (استنساخ F5-TTS على GPU) ---------- */
+  const LIB_VOICES = [
+    { id: 'a', label: 'أنثى ١ — صوت دافي (مكتبة)', locale: 'ar-EG' },
+    { id: 'b', label: 'راجل ١ — صوت غليظ (مكتبة)', locale: 'ar-EG' },
+    { id: 'c', label: 'راجل ٢ — صوت واطي (مكتبة)', locale: 'ar-EG' },
+    { id: 'd', label: 'أنثى ٢ — صوت حاد (مكتبة)',  locale: 'ar-EG' },
+    { id: 'e', label: 'راجل ٣ — صوت متوسط (مكتبة)', locale: 'ar-EG' }
+  ];
+
+  class LibraryEngine {
+    constructor(url) {
+      this.id = 'library';
+      this.label = 'مكتبة أصوات مصرية';
+      this.voices = LIB_VOICES;
+      this.url = url || '';
+      this.needsNetwork = true;
+    }
+    async synthesize(opts) {
+      const text = (opts.text || '').trim();
+      if (!text) throw new Error('النص فاضي');
+      if (!this.url) return proxy.synthesize(opts);
+      const endpoint = this.url.replace(/\/+$/, '') + '/clone';
+      let res;
+      try {
+        res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: text, voice: opts.voice || 'a' })
+        });
+      } catch (e) {
+        return this.fallback(opts, 'مكتبة الأصوات مش متاحة دلوقتي');
+      }
+      if (!res.ok) {
+        const why = (await res.text().catch(function () { return ''; })).slice(0, 160);
+        const quota = /quota|ZeroGPU|PRO/i.test(why);
+        return this.fallback(opts, quota
+          ? 'حصة الأصوات المجانية خلصت النهاردة'
+          : 'مكتبة الأصوات رجّعت خطأ (' + res.status + ')');
+      }
+      const blob = await res.blob();
+      if (!blob.size) return this.fallback(opts, 'مفيش صوت رجع من المكتبة');
+      return { blob: blob, mime: 'audio/wav', engine: 'library', voice: opts.voice, note: '' };
+    }
+    async fallback(opts, why) {
+      const r = await proxy.synthesize(opts);
+      r.note = why + ' — اتنطق بصوت مايكروسوفت بدلًا منها.';
+      r.engine = 'edge';
+      return r;
+    }
+  }
+
   /* ---------- محرك ٢: Azure Speech بمفتاح (نسخة الإنتاج المرخّصة) ---------- */
   class AzureEngine {
     constructor(cfg) {
@@ -548,12 +600,13 @@ window.APP_CONFIG = {
   const edge = new EdgeEngine();
   const proxy = new ProxyEngine(window.APP_CONFIG && window.APP_CONFIG.ttsProxy);
   const azure = new AzureEngine(window.APP_CONFIG && window.APP_CONFIG.azure);
+  const library = new LibraryEngine(window.APP_CONFIG && window.APP_CONFIG.ttsProxy);
   const browser = new BrowserEngine();
-  const registry = { proxy: proxy, edge: edge, azure: azure, browser: browser };
+  const registry = { library: library, proxy: proxy, edge: edge, azure: azure, browser: browser };
 
   global.VoiceEngines = {
     all: registry,
-    list: [proxy, edge, azure, browser],
+    list: [library, proxy, edge, azure, browser],
     get: function (id) { return registry[id] || edge; },
     defaultId: (window.APP_CONFIG && window.APP_CONFIG.engine) || 'edge'
   };
@@ -912,11 +965,13 @@ window.APP_CONFIG = {
       state.lastUrl = URL.createObjectURL(res.blob);
       $('player').src = state.lastUrl;
       $('downloadBtn').href = state.lastUrl;
-      $('downloadBtn').download = 'voice-over-' + Date.now() + '.mp3';
+      const ext = res.mime === 'audio/wav' ? '.wav' : '.mp3';
+      $('downloadBtn').download = 'voice-over-' + Date.now() + ext;
       $('result').hidden = false;
-      $('resultMeta').textContent = Math.round(res.blob.size / 1024) + ' كيلوبايت · ' + (res.engine === 'edge' ? 'أصوات مايكروسوفت' : res.engine);
+      $('resultMeta').textContent = Math.round(res.blob.size / 1024) + ' كيلوبايت · ' +
+        (res.engine === 'library' ? 'مكتبة الأصوات المصرية' : res.engine === 'edge' ? 'أصوات مايكروسوفت' : res.engine);
       Gate.inc();
-      setStatus('تم — الصوت جاهز', 'ok');
+      setStatus(res.note ? ('تم — الصوت جاهز. ' + res.note) : 'تم — الصوت جاهز', res.note ? '' : 'ok');
       $('player').play().catch(function () {});
     } catch (e) {
       setStatus((e && e.message) || 'حصل خطأ', 'error');
