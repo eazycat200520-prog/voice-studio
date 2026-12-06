@@ -528,7 +528,13 @@ window.APP_CONFIG = {
       return { blob: blob, mime: 'audio/wav', engine: 'library', voice: opts.voice, note: '' };
     }
     async fallback(opts, why) {
-      const r = await proxy.synthesize(opts);
+      const edgeOpts = Object.assign({}, opts, { voice: 'ar-EG-SalmaNeural' });
+      let r;
+      try {
+        r = await proxy.synthesize(edgeOpts);
+      } catch (e) {
+        throw new Error(why + ' — والصوت البديل كمان مش شغّال.');
+      }
       r.note = why + ' — اتنطق بصوت مايكروسوفت بدلًا منها.';
       r.engine = 'edge';
       return r;
