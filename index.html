@@ -282,11 +282,14 @@ code{background:#0b132a;border:1px solid var(--line);padding:1px 6px;border-radi
 </div>
 
 <script>
-/* ==== js/config.js ==== */
 /* إعدادات التطبيق — كل حاجة قابلة للتغيير من هنا */
 window.APP_CONFIG = {
-  // المحرك الافتراضي: 'edge' (أصوات مايكروسوفت المصرية، مجاني) أو 'azure' (بمفتاح) أو 'browser' (صوت المتصفح)
-  engine: 'edge',
+  // المحرك الافتراضي: 'proxy' (سيرفر Cloudflare مجاني بيشغّل أصوات مايكروسوفت المصرية)
+  // البدائل: 'edge' (اتصال مباشر — بيشتغل من السيرفر بس) أو 'azure' (بمفتاح) أو 'browser' (صوت المتصفح)
+  engine: 'proxy',
+
+  // رابط سيرفر الصوت (Cloudflare Worker) — غيّره لو نشرت واحد تاني
+  ttsProxy: 'https://voice-studio-tts.eazycat200520.workers.dev/',
 
   azure: {
     key: '',          // مفتاح Azure Speech
@@ -311,8 +314,8 @@ window.APP_CONFIG = {
   }
 };
 
-
-/* ==== js/engines.js ==== */
+</script>
+<script>
 /* طبقة محركات الصوت — كل محرك بيعمل synthesize() ويرجع {blob, mime} */
 (function (global) {
   'use strict';
@@ -449,6 +452,37 @@ window.APP_CONFIG = {
     }
   }
 
+
+  /* ---------- محرك ١أ: نفس الأصوات من خلال سيرفر Cloudflare (بيشتغل من المتصفح) ---------- */
+  class ProxyEngine {
+    constructor(url) {
+      this.id = 'proxy';
+      this.label = 'أصوات مصرية مجانية';
+      this.voices = VOICES;
+      this.url = url || '';
+      this.needsNetwork = true;
+    }
+    async synthesize(opts) {
+      const text = (opts.text || '').trim();
+      if (!text) throw new Error('النص فاضي');
+      if (!this.url) return edge.synthesize(opts);
+      const res = await fetch(this.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: text,
+          voice: opts.voice || 'ar-EG-SalmaNeural',
+          rate: Number(opts.rate || 0),
+          pitch: Number(opts.pitch || 0)
+        })
+      });
+      if (!res.ok) throw new Error('سيرفر الصوت رفض الطلب (' + res.status + ')');
+      const blob = await res.blob();
+      if (!blob.size) throw new Error('مفيش صوت رجع من السيرفر');
+      return { blob: blob, mime: 'audio/mpeg', engine: 'edge', voice: opts.voice };
+    }
+  }
+
   /* ---------- محرك ٢: Azure Speech بمفتاح (نسخة الإنتاج المرخّصة) ---------- */
   class AzureEngine {
     constructor(cfg) {
@@ -512,20 +546,21 @@ window.APP_CONFIG = {
   }
 
   const edge = new EdgeEngine();
+  const proxy = new ProxyEngine(window.APP_CONFIG && window.APP_CONFIG.ttsProxy);
   const azure = new AzureEngine(window.APP_CONFIG && window.APP_CONFIG.azure);
   const browser = new BrowserEngine();
-  const registry = { edge: edge, azure: azure, browser: browser };
+  const registry = { proxy: proxy, edge: edge, azure: azure, browser: browser };
 
   global.VoiceEngines = {
     all: registry,
-    list: [edge, azure, browser],
+    list: [proxy, edge, azure, browser],
     get: function (id) { return registry[id] || edge; },
     defaultId: (window.APP_CONFIG && window.APP_CONFIG.engine) || 'edge'
   };
 })(window);
 
-
-/* ==== js/voicechange.js ==== */
+</script>
+<script>
 /* تغيير الصوت في المتصفح: إزاحة نغمة + فلاتر + تعديل رنين، وتصدير WAV */
 (function (global) {
   'use strict';
@@ -676,8 +711,8 @@ window.APP_CONFIG = {
   };
 })(window);
 
-
-/* ==== js/app.js ==== */
+</script>
+<script>
 (function () {
   'use strict';
   const CFG = window.APP_CONFIG || {};
