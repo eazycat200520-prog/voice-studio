@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>استوديو الصوت — نص لصوت وتغيير صوت</title>
+<meta name="description" content="حوّل أي نص مكتوب لصوت طبيعي بالعربي، وغيّر أي تسجيل لصوت تاني. تطبيق ويب يشتغل من المتصفح.">
+<meta name="theme-color" content="#0b1020">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --bg:#080c18; --bg2:#0f1730; --card:#111a33; --card2:#16203c;
+  --line:#22304f; --txt:#eef2ff; --muted:#93a1c4;
+  --accent:#3ddc97; --accent2:#ffb454; --danger:#ff6b6b;
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic","Cairo",Arial,sans-serif;
+  background:radial-gradient(1100px 600px at 85% -10%,#16305a 0%,transparent 60%),
+             radial-gradient(900px 500px at 10% 110%,#123a34 0%,transparent 55%),
+             var(--bg);
+  color:var(--txt); min-height:100vh; line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+.topbar{
+  display:flex; gap:16px; align-items:center; justify-content:space-between;
+  padding:22px clamp(16px,4vw,40px) 10px; flex-wrap:wrap;
+}
+.brand{display:flex; gap:14px; align-items:center}
+.logo{
+  width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;
+  background:linear-gradient(140deg,#1f3b6e,#0e1a33); border:1px solid var(--line);
+  box-shadow:0 8px 30px rgba(61,220,151,.12);
+}
+h1{font-size:clamp(20px,2.4vw,26px); margin:0; letter-spacing:.2px}
+.brand p{margin:2px 0 0; color:var(--muted); font-size:13px}
+.badges{display:flex; gap:8px; flex-wrap:wrap}
+.badge{
+  font-size:12px; padding:6px 12px; border-radius:999px; border:1px solid var(--line);
+  background:rgba(255,255,255,.03); color:var(--muted); white-space:nowrap;
+}
+.badge.live{color:#0b1020;background:var(--accent);border-color:transparent;font-weight:700}
+.tabs{
+  display:flex; gap:8px; padding:10px clamp(16px,4vw,40px); overflow-x:auto;
+}
+.tab{
+  border:1px solid var(--line); background:rgba(255,255,255,.02); color:var(--muted);
+  padding:10px 18px; border-radius:999px; font-size:15px; cursor:pointer; white-space:nowrap;
+  font-family:inherit;
+}
+.tab.active{background:linear-gradient(140deg,#1d2f55,#16233f); color:var(--txt); border-color:#3a5c96}
+main{padding:6px clamp(16px,4vw,40px) 40px; max-width:980px; margin:0 auto}
+.card{
+  background:linear-gradient(180deg,var(--card),var(--card2));
+  border:1px solid var(--line); border-radius:var(--radius);
+  padding:20px; margin-bottom:16px; box-shadow:0 18px 40px rgba(0,0,0,.25);
+}
+.card.compact{padding:14px 18px}
+.card h2{margin:0 0 6px; font-size:19px}
+.field-label{display:block; font-size:14px; color:var(--muted); margin-bottom:8px; font-weight:600}
+.field-label.spaced{margin-top:18px}
+textarea{
+  width:100%; min-height:150px; resize:vertical; padding:14px 16px; font-size:17px; line-height:1.9;
+  background:#0b132a; color:var(--txt); border:1px solid var(--line);
+  border-radius:14px; font-family:inherit;
+}
+textarea:focus,select:focus,input:focus{outline:2px solid #2f6bd6; outline-offset:1px}
+.meta-row{display:flex; justify-content:space-between; align-items:center; margin-top:8px}
+.counter{font-size:13px; color:var(--muted)}
+.controls{display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:14px; margin-top:16px}
+@media (max-width:720px){ .controls{grid-template-columns:1fr} }
+.control{display:flex; flex-direction:column; gap:6px; font-size:14px; color:var(--muted)}
+select{
+  width:100%; padding:11px 12px; border-radius:12px; border:1px solid var(--line);
+  background:#0b132a; color:var(--txt); font-size:15px; font-family:inherit;
+}
+input[type=range]{width:100%; accent-color:var(--accent)}
+output{color:var(--txt); font-size:13px}
+.actions{display:flex; gap:10px; margin-top:18px; flex-wrap:wrap}
+button{font-family:inherit}
+.primary{
+  background:linear-gradient(140deg,#3ddc97,#22a06b); color:#04160f; font-weight:800;
+  border:none; padding:13px 26px; border-radius:14px; font-size:16px; cursor:pointer;
+  box-shadow:0 10px 24px rgba(61,220,151,.22);
+}
+.primary:disabled{opacity:.45; cursor:not-allowed; box-shadow:none}
+.ghost{
+  background:rgba(255,255,255,.03); color:var(--txt); border:1px solid var(--line);
+  padding:11px 18px; border-radius:12px; font-size:15px; cursor:pointer; text-decoration:none;
+  display:inline-block;
+}
+.link-btn{background:none;border:none;color:var(--accent2);cursor:pointer;font-size:14px;padding:4px}
+.status{margin-top:14px; font-size:14px; color:var(--muted); min-height:22px}
+.status.error{color:var(--danger)}
+.status.ok{color:var(--accent)}
+.result{margin-top:16px; border-top:1px dashed var(--line); padding-top:16px}
+audio{width:100%; margin-top:6px}
+.result-actions{display:flex; gap:14px; align-items:center; margin-top:12px; flex-wrap:wrap}
+.muted{color:var(--muted); font-size:13px}
+.small{font-size:12px}
+.chips{display:flex; gap:8px; flex-wrap:wrap}
+.chip{
+  border:1px solid var(--line); background:rgba(255,255,255,.02); color:var(--txt);
+  padding:8px 14px; border-radius:999px; cursor:pointer; font-size:14px;
+}
+.chip.active{background:#1d3a5f; border-color:#3f78c9}
+.examples-title{font-size:13px;color:var(--muted);margin-bottom:10px}
+.dropzone{
+  display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+  border:1px dashed var(--line); border-radius:14px; padding:16px;
+  background:rgba(255,255,255,.015);
+}
+.dropzone.drag{border-color:var(--accent); background:rgba(61,220,151,.06)}
+.ab{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+@media (max-width:640px){ .ab{grid-template-columns:1fr} }
+.plan{border:1px solid var(--line); border-radius:16px; padding:16px; margin-top:12px; background:rgba(255,255,255,.02)}
+.plan-head{display:flex; justify-content:space-between; align-items:baseline; font-size:16px}
+.plan-list{margin:12px 0; padding-inline-start:20px; color:var(--muted); font-size:14px}
+.usage{display:flex; justify-content:space-between; align-items:center; margin-top:16px; border-top:1px dashed var(--line); padding-top:14px}
+.foot{
+  display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  padding:18px clamp(16px,4vw,40px) 30px; color:var(--muted); font-size:12px;
+  border-top:1px solid rgba(34,48,79,.6); max-width:980px; margin:0 auto;
+}
+.modal{position:fixed; inset:0; background:rgba(4,8,18,.78); display:grid; place-items:center; padding:20px; z-index:50}
+.modal-card{
+  background:linear-gradient(180deg,var(--card),var(--card2)); border:1px solid var(--line);
+  border-radius:20px; padding:24px; max-width:420px; text-align:center;
+}
+.modal-card h3{margin:0 0 8px}
+code{background:#0b132a;border:1px solid var(--line);padding:1px 6px;border-radius:6px;font-size:12px}
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">🎙</div>
+    <div>
+      <h1>استوديو الصوت</h1>
+      <p>اكتب نص، خد صوت. أو غيّر صوتك لصوت تاني.</p>
+    </div>
+  </div>
+  <div class="badges">
+    <span class="badge" id="engineBadge">…</span>
+    <span class="badge" id="modeBadge">نسخة تجريبية</span>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="tts" role="tab">نص ← صوت</button>
+  <button class="tab" data-tab="vc" role="tab">تغيير الصوت</button>
+  <button class="tab" data-tab="account" role="tab">الاشتراك</button>
+</nav>
+
+<main>
+  <section id="tab-tts" class="panel">
+    <div class="card">
+      <label class="field-label" for="text">النص</label>
+      <textarea id="text" maxlength="5000" placeholder="اكتب هنا الجملة اللي عايز تسمعها بصوت… مثال: لو بتدور على أكل بيتي طعمه زي بيت مامتك، مطعمنا مستنيك كل يوم من الضهر."></textarea>
+      <div class="meta-row">
+        <span id="counter" class="counter">0 / 300 حرف</span>
+        <button id="clearBtn" class="link-btn" type="button">مسح</button>
+      </div>
+
+      <div class="controls">
+        <label class="control">
+          <span>الصوت</span>
+          <select id="voiceSelect"></select>
+        </label>
+        <label class="control">
+          <span>السرعة <output id="rateOut">عادي</output></span>
+          <input id="rate" type="range" min="-40" max="40" value="0" step="5">
+        </label>
+        <label class="control">
+          <span>النغمة <output id="pitchOut">عادي</output></span>
+          <input id="pitch" type="range" min="-30" max="30" value="0" step="5">
+        </label>
+      </div>
+
+      <div class="actions">
+        <button id="generateBtn" class="primary" type="button">ولّد الصوت</button>
+        <button id="stopBtn" class="ghost" type="button" hidden>إيقاف</button>
+      </div>
+      <div id="status" class="status" role="status"></div>
+
+      <div id="result" class="result" hidden>
+        <audio id="player" controls preload="metadata"></audio>
+        <div class="result-actions">
+          <a id="downloadBtn" class="ghost" download="voice-over.mp3" href="#">تحميل الملف</a>
+          <span id="resultMeta" class="muted"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card compact">
+      <div class="examples-title">جرّب مثال جاهز</div>
+      <div class="chips" id="examples"></div>
+    </div>
+  </section>
+
+  <section id="tab-vc" class="panel" hidden>
+    <div class="card">
+      <div class="field-label">١. اختار الملف الصوتي</div>
+      <div class="dropzone" id="dropzone">
+        <input id="audioInput" type="file" accept="audio/*" hidden>
+        <button id="pickBtn" class="ghost" type="button">اختار ملف صوتي</button>
+        <button id="recordBtn" class="ghost" type="button">سجّل من المايك</button>
+        <div class="muted" id="fileInfo">MP3 أو WAV أو M4A — لحد ٢٠ ميجا</div>
+      </div>
+
+      <div class="field-label spaced">٢. اختار الصوت الجديد</div>
+      <div class="chips" id="presets"></div>
+
+      <div class="actions">
+        <button id="convertBtn" class="primary" type="button" disabled>غيّر الصوت</button>
+      </div>
+      <div id="vcStatus" class="status" role="status"></div>
+
+      <div id="vcResult" class="result" hidden>
+        <div class="ab">
+          <div><div class="muted">قبل</div><audio id="vcBefore" controls preload="metadata"></audio></div>
+          <div><div class="muted">بعد</div><audio id="vcAfter" controls preload="metadata"></audio></div>
+        </div>
+        <div class="result-actions">
+          <a id="vcDownload" class="ghost" download="voice-changed.wav" href="#">تحميل النتيجة</a>
+          <span id="vcMeta" class="muted"></span>
+        </div>
+      </div>
+    </div>
+    <div class="card compact">
+      <p class="muted">التغيير هنا بيعدّل بصمة الصوت (النغمة والتخشين واللون) وبيحافظ على الكلام والزمن. تحويل الصوت بالذكاء الاصطناعي (Seed-VC أو ElevenLabs) متاح كخانة منفصلة في الكود، ومحتاج سيرفر.</p>
+    </div>
+  </section>
+
+  <section id="tab-account" class="panel" hidden>
+    <div class="card">
+      <h2>الاشتراك</h2>
+      <p class="muted" id="gateState"></p>
+      <div class="plan" id="planBox">
+        <div class="plan-head">
+          <span>الخطة الشهرية</span>
+          <strong id="planPrice">٩ دولار / شهر</strong>
+        </div>
+        <ul class="plan-list">
+          <li>٥٠٠٠ حرف في المرة</li>
+          <li>تحميل ملفات MP3</li>
+          <li>تغيير الصوت بلا حدود</li>
+          <li>أصوات مصرية إضافية</li>
+        </ul>
+        <button id="subscribeBtn" class="primary" type="button">اشترك</button>
+        <p class="muted small" id="planNote"></p>
+      </div>
+      <div class="usage">
+        <div><span class="muted">استخدامك النهاردة</span><strong id="usageCount">0</strong></div>
+        <button id="resetUsage" class="link-btn" type="button">تصفير العدّاد (تجربة)</button>
+      </div>
+    </div>
+    <div class="card compact">
+      <p class="muted small">بوابة الاشتراك متصلة بمفتاح واحد في <code>js/config.js</code>. لما تحط رابط الدفع (Lemon Squeezy أو Gumroad) وتخلي <code>enabled: true</code>، التطبيق هيقفل الميزات المدفوعة ويطلب اشتراك.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>استوديو الصوت — نسخة أولى</span>
+  <span id="engineFoot"></span>
+</footer>
+
+<div class="modal" id="paywall" hidden>
+  <div class="modal-card">
+    <h3>الحد المجاني خلص</h3>
+    <p>النسخة المجانية بتسمح بـ <span id="paywallLimit">5</span> توليدات و<span id="paywallChars">300</span> حرف في المرة. اشترك عشان تكمل من غير حدود.</p>
+    <button id="paywallSubscribe" class="primary" type="button">اشترك دلوقتي</button>
+    <button id="paywallClose" class="link-btn" type="button">بعدين</button>
+  </div>
+</div>
+
+<script>
+/* ==== js/config.js ==== */
+/* إعدادات التطبيق — كل حاجة قابلة للتغيير من هنا */
+window.APP_CONFIG = {
+  // المحرك الافتراضي: 'edge' (أصوات مايكروسوفت المصرية، مجاني) أو 'azure' (بمفتاح) أو 'browser' (صوت المتصفح)
+  engine: 'edge',
+
+  azure: {
+    key: '',          // مفتاح Azure Speech
+    region: '',       // مثال: westeurope
+    voice: 'ar-EG-SalmaNeural'
+  },
+
+  // بوابة الاشتراك — مقفولة دلوقتي، تتفتح بمفتاح واحد
+  subscription: {
+    enabled: false,
+    trialGenerations: 5,
+    freeMaxChars: 300,
+    proMaxChars: 5000,
+    priceLabel: '٩ دولار / شهر',
+    checkoutUrl: '',   // رابط الدفع من Lemon Squeezy أو Gumroad
+    licenseApiUrl: ''  // اختياري: endpoint يرجع {active:true} للمشترك
+  },
+
+  limits: {
+    maxChars: 5000,
+    maxUploadMB: 20
+  }
+};
+
+
+/* ==== js/engines.js ==== */
+/* طبقة محركات الصوت — كل محرك بيعمل synthesize() ويرجع {blob, mime} */
+(function (global) {
+  'use strict';
+
+  const TRUSTED_CLIENT_TOKEN = '6A5AA1D4EAFF4E9FB37E23D68491D6F4';
+  const SEC_MS_GEC_VERSION = '1-130.0.2849.68';
+  const EDGE_WSS = 'wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1';
+
+  const VOICES = [
+    { id: 'ar-EG-SalmaNeural',  label: 'سلمى — مصرية (أنثى)',   locale: 'ar-EG' },
+    { id: 'ar-EG-ShakirNeural', label: 'شاكر — مصري (راجل)',    locale: 'ar-EG' },
+    { id: 'ar-SA-ZariyahNeural',label: 'زارية — خليجية (أنثى)', locale: 'ar-SA' },
+    { id: 'ar-SA-HamedNeural',  label: 'حامد — خليجي (راجل)',   locale: 'ar-SA' },
+    { id: 'ar-SY-AmanyNeural',  label: 'أماني — شامية (أنثى)',  locale: 'ar-SY' },
+    { id: 'ar-SY-LaithNeural',  label: 'ليث — شامي (راجل)',     locale: 'ar-SY' },
+    { id: 'ar-JO-SanaNeural',   label: 'سناء — أردنية (أنثى)',  locale: 'ar-JO' },
+    { id: 'ar-MA-MounaNeural',  label: 'منى — مغربية (أنثى)',   locale: 'ar-MA' },
+    { id: 'ar-IQ-RanaNeural',   label: 'رنا — عراقية (أنثى)',   locale: 'ar-IQ' },
+    { id: 'en-US-AriaNeural',   label: 'Aria — English (female)', locale: 'en-US' },
+    { id: 'en-US-GuyNeural',    label: 'Guy — English (male)',    locale: 'en-US' }
+  ];
+
+  function uuid() {
+    if (global.crypto && crypto.randomUUID) return crypto.randomUUID().replace(/-/g, '');
+    return 'xxxxxxxxxxxx4xxxyxxxxxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      const r = (Math.random() * 16) | 0;
+      const v = c === 'x' ? r : (r & 0x3) | 0x8;
+      return v.toString(16);
+    });
+  }
+
+  async function secMsGec() {
+    let ticks = Math.floor(Date.now() / 1000 + 11644473600) * 1e7;
+    ticks -= ticks % 3e9;
+    const data = new TextEncoder().encode(String(ticks) + TRUSTED_CLIENT_TOKEN);
+    const hash = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(hash))
+      .map(function (b) { return b.toString(16).padStart(2, '0'); })
+      .join('').toUpperCase();
+  }
+
+  function escapeXml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  }
+
+  function buildSsml(text, voice, rate, pitch) {
+    const r = (rate >= 0 ? '+' : '') + rate + '%';
+    const p = (pitch >= 0 ? '+' : '') + pitch + 'Hz';
+    return "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='ar-EG'>" +
+      "<voice name='" + voice + "'><prosody pitch='" + p + "' rate='" + r + "' volume='+0%'>" +
+      escapeXml(text) + '</prosody></voice></speak>';
+  }
+
+  /* ---------- محرك ١: أصوات Edge/Azure المجانية بدون مفتاح ---------- */
+  class EdgeEngine {
+    constructor() {
+      this.id = 'edge';
+      this.label = 'أصوات مصرية مجانية';
+      this.voices = VOICES;
+      this.needsNetwork = true;
+    }
+
+    async synthesize(opts) {
+      const text = (opts.text || '').trim();
+      const voice = opts.voice || 'ar-EG-SalmaNeural';
+      const rate = Number(opts.rate || 0);
+      const pitch = Number(opts.pitch || 0);
+      if (!text) throw new Error('النص فاضي');
+      if (!('WebSocket' in global)) throw new Error('المتصفح مش بيدعم WebSocket');
+
+      const gec = await secMsGec();
+      const url = EDGE_WSS + '?TrustedClientToken=' + TRUSTED_CLIENT_TOKEN +
+        '&Sec-MS-GEC=' + gec + '&Sec-MS-GEC-Version=' + SEC_MS_GEC_VERSION +
+        '&ConnectionId=' + uuid();
+
+      return new Promise(function (resolve, reject) {
+        let settled = false;
+        const chunks = [];
+        const ws = new WebSocket(url);
+        ws.binaryType = 'arraybuffer';
+
+        const timer = setTimeout(function () { fail('محرك الصوت مردّش في الوقت المناسب'); }, 45000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          try { ws.close(); } catch (e) {}
+        }
+        function fail(msg) {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error(msg));
+        }
+        function succeed() {
+          if (settled) return;
+          if (!chunks.length) return fail('مفيش صوت رجع من المحرك');
+          settled = true;
+          cleanup();
+          const blob = new Blob(chunks, { type: 'audio/mpeg' });
+          resolve({ blob: blob, mime: 'audio/mpeg', engine: 'edge', voice: voice });
+        }
+
+        ws.onopen = function () {
+          const ts = new Date().toString();
+          const cfg = JSON.stringify({
+            context: { synthesis: { audio: {
+              metadataoptions: { sentenceBoundaryEnabled: false, wordBoundaryEnabled: false },
+              outputFormat: 'audio-24khz-48kbitrate-mono-mp3'
+            } } }
+          });
+          ws.send('X-Timestamp:' + ts + '\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n' + cfg);
+          ws.send('X-RequestId:' + uuid() + '\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:' + ts +
+            '\r\nPath:ssml\r\n\r\n' + buildSsml(text, voice, rate, pitch));
+        };
+
+        ws.onmessage = function (ev) {
+          if (typeof ev.data === 'string') {
+            if (ev.data.indexOf('Path:turn.end') !== -1) succeed();
+            return;
+          }
+          const buf = new Uint8Array(ev.data);
+          if (buf.length < 2) return;
+          const headerLen = (buf[0] << 8) | buf[1];
+          const header = new TextDecoder().decode(buf.subarray(2, 2 + headerLen));
+          if (header.indexOf('Path:audio') !== -1) {
+            chunks.push(buf.slice(2 + headerLen));
+          }
+        };
+
+        ws.onerror = function () { fail('تعذر الاتصال بمحرك الصوت — اتأكد من الإنترنت'); };
+        ws.onclose = function () { if (!settled) fail('انقطع الاتصال بمحرك الصوت'); };
+      });
+    }
+  }
+
+  /* ---------- محرك ٢: Azure Speech بمفتاح (نسخة الإنتاج المرخّصة) ---------- */
+  class AzureEngine {
+    constructor(cfg) {
+      this.id = 'azure';
+      this.label = 'Azure Speech (بمفتاح)';
+      this.voices = VOICES;
+      this.cfg = cfg || {};
+      this.needsNetwork = true;
+    }
+    async synthesize(opts) {
+      const c = this.cfg;
+      if (!c.key || !c.region) throw new Error('محتاج مفتاح Azure والمنطقة في js/config.js');
+      const ssml = buildSsml((opts.text || '').trim(), opts.voice || c.voice || 'ar-EG-SalmaNeural',
+        Number(opts.rate || 0), Number(opts.pitch || 0));
+      const res = await fetch('https://' + c.region + '.tts.speech.microsoft.com/cognitiveservices/v1', {
+        method: 'POST',
+        headers: {
+          'Ocp-Apim-Subscription-Key': c.key,
+          'Content-Type': 'application/ssml+xml',
+          'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3'
+        },
+        body: ssml
+      });
+      if (!res.ok) throw new Error('Azure رفض الطلب (' + res.status + ')');
+      return { blob: await res.blob(), mime: 'audio/mpeg', engine: 'azure' };
+    }
+  }
+
+  /* ---------- محرك ٣: صوت المتصفح (بدون إنترنت، معاينة بس) ---------- */
+  class BrowserEngine {
+    constructor() {
+      this.id = 'browser';
+      this.label = 'صوت المتصفح (معاينة)';
+      this.needsNetwork = false;
+      this.voices = [];
+    }
+    refreshVoices() {
+      const all = (global.speechSynthesis ? speechSynthesis.getVoices() : []) || [];
+      this.voices = all.filter(function (v) { return /^ar/i.test(v.lang); })
+        .map(function (v) { return { id: v.name, label: v.name + ' — ' + v.lang, locale: v.lang, raw: v }; });
+      return this.voices;
+    }
+    async synthesize(opts) {
+      if (!global.speechSynthesis) throw new Error('المتصفح مش بيدعم النطق');
+      const text = (opts.text || '').trim();
+      const self = this;
+      const voices = this.refreshVoices();
+      const chosen = voices.find(function (v) { return v.id === opts.voice; }) || voices[0];
+      await new Promise(function (resolve) {
+        const u = new SpeechSynthesisUtterance(text);
+        if (chosen && chosen.raw) u.voice = chosen.raw;
+        u.lang = chosen ? chosen.locale : 'ar-EG';
+        u.rate = 1 + Number(opts.rate || 0) / 100;
+        u.pitch = 1 + Number(opts.pitch || 0) / 100;
+        u.onend = resolve;
+        u.onerror = resolve;
+        speechSynthesis.speak(u);
+      });
+      return { previewOnly: true, engine: 'browser' };
+    }
+  }
+
+  const edge = new EdgeEngine();
+  const azure = new AzureEngine(window.APP_CONFIG && window.APP_CONFIG.azure);
+  const browser = new BrowserEngine();
+  const registry = { edge: edge, azure: azure, browser: browser };
+
+  global.VoiceEngines = {
+    all: registry,
+    list: [edge, azure, browser],
+    get: function (id) { return registry[id] || edge; },
+    defaultId: (window.APP_CONFIG && window.APP_CONFIG.engine) || 'edge'
+  };
+})(window);
+
+
+/* ==== js/voicechange.js ==== */
+/* تغيير الصوت في المتصفح: إزاحة نغمة + فلاتر + تعديل رنين، وتصدير WAV */
+(function (global) {
+  'use strict';
+
+  const PRESETS = [
+    { id: 'deep',     label: 'راجل عميق',  semitones: -4, filters: [{ type: 'lowshelf', freq: 220, gain: 4 }] },
+    { id: 'female',   label: 'صوت ست',     semitones: 4,  filters: [{ type: 'peaking', freq: 2600, gain: 3, Q: 1 }] },
+    { id: 'child',    label: 'طفل',        semitones: 7,  filters: [{ type: 'highshelf', freq: 3200, gain: 2 }] },
+    { id: 'narrator', label: 'مذيع راديو', semitones: -1, compress: true, filters: [{ type: 'peaking', freq: 3000, gain: 4, Q: 1.2 }] },
+    { id: 'robot',    label: 'روبوت',      semitones: 0,  ring: 70 },
+    { id: 'whisper',  label: 'همس',        semitones: 0,  filters: [{ type: 'highpass', freq: 800 }] }
+  ];
+
+  function hann(n) {
+    const w = new Float32Array(n);
+    for (let i = 0; i < n; i++) w[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1));
+    return w;
+  }
+
+  function resample(data, ratio) {
+    const outLen = Math.max(1, Math.floor(data.length / ratio));
+    const out = new Float32Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const x = i * ratio;
+      const i0 = Math.floor(x);
+      const f = x - i0;
+      out[i] = (data[i0] || 0) * (1 - f) + (data[i0 + 1] || 0) * f;
+    }
+    return out;
+  }
+
+  function timeStretch(data, factor) {
+    const grain = 2048;
+    if (Math.abs(factor - 1) < 0.001) return data;
+    const hopIn = Math.floor(grain / 2);
+    const hopOut = Math.max(1, Math.floor(hopIn * factor));
+    const outLen = Math.max(1, Math.floor(data.length * factor));
+    const out = new Float32Array(outLen + grain);
+    const norm = new Float32Array(outLen + grain);
+    const win = hann(grain);
+    let inPos = 0, outPos = 0;
+    while (inPos + grain < data.length && outPos + grain < out.length) {
+      for (let i = 0; i < grain; i++) {
+        out[outPos + i] += data[inPos + i] * win[i];
+        norm[outPos + i] += win[i];
+      }
+      inPos += hopIn;
+      outPos += hopOut;
+    }
+    for (let i = 0; i < out.length; i++) if (norm[i] > 1e-6) out[i] /= norm[i];
+    return out.subarray(0, outLen);
+  }
+
+  function pitchShiftChannel(data, semitones) {
+    if (!semitones) return data;
+    const ratio = Math.pow(2, semitones / 12);
+    const shortened = resample(data, ratio);      // يغيّر النغمة والزمن
+    return timeStretch(shortened, ratio);         // يرجّع الزمن زي ما كان
+  }
+
+  function encodeWav(buffer) {
+    const numCh = buffer.numberOfChannels;
+    const len = buffer.length;
+    const sampleRate = buffer.sampleRate;
+    const bytes = 44 + len * numCh * 2;
+    const ab = new ArrayBuffer(bytes);
+    const view = new DataView(ab);
+    function str(off, s) { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); }
+    str(0, 'RIFF'); view.setUint32(4, bytes - 8, true); str(8, 'WAVE');
+    str(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+    view.setUint16(22, numCh, true); view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * numCh * 2, true); view.setUint16(32, numCh * 2, true);
+    view.setUint16(34, 16, true); str(36, 'data'); view.setUint32(40, len * numCh * 2, true);
+    const channels = [];
+    for (let c = 0; c < numCh; c++) channels.push(buffer.getChannelData(c));
+    let off = 44;
+    for (let i = 0; i < len; i++) {
+      for (let c = 0; c < numCh; c++) {
+        const s = Math.max(-1, Math.min(1, channels[c][i]));
+        view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        off += 2;
+      }
+    }
+    return new Blob([ab], { type: 'audio/wav' });
+  }
+
+  async function process(buffer, preset) {
+    const semis = preset.semitones || 0;
+    const shifted = new AudioBuffer({
+      length: buffer.length,
+      numberOfChannels: buffer.numberOfChannels,
+      sampleRate: buffer.sampleRate
+    });
+    for (let c = 0; c < buffer.numberOfChannels; c++) {
+      const data = buffer.getChannelData(c);
+      shifted.copyToChannel(pitchShiftChannel(data, semis), c);
+    }
+
+    const off = new OfflineAudioContext(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
+    const src = off.createBufferSource();
+    src.buffer = shifted;
+    let node = src;
+
+    (preset.filters || []).forEach(function (f) {
+      const bq = off.createBiquadFilter();
+      bq.type = f.type;
+      bq.frequency.value = f.freq;
+      if (f.gain !== undefined) bq.gain.value = f.gain;
+      if (f.Q !== undefined) bq.Q.value = f.Q;
+      node.connect(bq);
+      node = bq;
+    });
+
+    if (preset.compress) {
+      const comp = off.createDynamicsCompressor();
+      comp.threshold.value = -22;
+      comp.ratio.value = 4;
+      node.connect(comp);
+      node = comp;
+    }
+
+    if (preset.ring) {
+      const ringGain = off.createGain();
+      ringGain.gain.value = 0.5;
+      const osc = off.createOscillator();
+      osc.frequency.value = preset.ring;
+      osc.connect(ringGain.gain);
+      osc.start();
+      node.connect(ringGain);
+      node = ringGain;
+    }
+
+    node.connect(off.destination);
+    src.start();
+    return await off.startRendering();
+  }
+
+  global.VoiceChange = {
+    presets: PRESETS,
+    process: process,
+    encodeWav: encodeWav,
+    async decode(arrayBuffer) {
+      const ctx = new (global.AudioContext || global.webkitAudioContext)();
+      const buf = await ctx.decodeAudioData(arrayBuffer.slice(0));
+      ctx.close && ctx.close();
+      return buf;
+    }
+  };
+})(window);
+
+
+/* ==== js/app.js ==== */
+(function () {
+  'use strict';
+  const CFG = window.APP_CONFIG || {};
+  const $ = function (id) { return document.getElementById(id); };
+
+  const state = {
+    engineId: window.VoiceEngines.defaultId,
+    engine: window.VoiceEngines.get(window.VoiceEngines.defaultId),
+    lastUrl: null,
+    vcPreset: 'deep',
+    vcBuffer: null,
+    vcBeforeUrl: null,
+    vcAfterUrl: null,
+    recorder: null,
+    chunks: []
+  };
+
+  /* ------------------------- بوابة الاشتراك ------------------------- */
+  const GATE_KEY = 'vs_usage_v1';
+  const Gate = {
+    read: function () {
+      try { return JSON.parse(localStorage.getItem(GATE_KEY)) || null; } catch (e) { return null; }
+    },
+    save: function (s) { try { localStorage.setItem(GATE_KEY, JSON.stringify(s)); } catch (e) {} },
+    today: function () {
+      const d = new Date().toDateString();
+      let s = this.read();
+      if (!s || s.day !== d) { s = { count: 0, day: d }; this.save(s); }
+      return s;
+    },
+    count: function () { return this.today().count; },
+    inc: function () { const s = this.today(); s.count += 1; this.save(s); renderUsage(); },
+    reset: function () { this.save({ count: 0, day: new Date().toDateString() }); renderUsage(); },
+    maxChars: function () {
+      return CFG.subscription && CFG.subscription.enabled ? CFG.subscription.freeMaxChars : CFG.limits.maxChars;
+    },
+    blocked: function (text) {
+      if (!CFG.subscription || !CFG.subscription.enabled) return null;
+      if (text.length > CFG.subscription.freeMaxChars) return 'chars';
+      if (this.count() >= CFG.subscription.trialGenerations) return 'count';
+      return null;
+    }
+  };
+
+  function renderUsage() {
+    if ($('usageCount')) $('usageCount').textContent = String(Gate.count());
+  }
+
+  function renderGateCopy() {
+    const on = CFG.subscription && CFG.subscription.enabled;
+    if ($('modeBadge')) {
+      $('modeBadge').textContent = on ? 'اشتراك مطلوب' : 'نسخة تجريبية';
+      $('modeBadge').classList.toggle('live', !!on);
+    }
+    if ($('gateState')) {
+      $('gateState').textContent = on
+        ? 'الاشتراك شغّال: ' + CFG.subscription.trialGenerations + ' توليدات مجانية و' + CFG.subscription.freeMaxChars + ' حرف في المرة.'
+        : 'الاشتراك مقفول دلوقتي — كل الميزات مفتوحة للتجربة.';
+    }
+    if ($('planPrice')) $('planPrice').textContent = (CFG.subscription && CFG.subscription.priceLabel) || '';
+    if ($('planNote')) {
+      $('planNote').textContent = (CFG.subscription && CFG.subscription.checkoutUrl)
+        ? 'الدفع عبر رابط آمن.'
+        : 'لسه مفيش رابط دفع متظبط — حطّه في js/config.js.';
+    }
+    if ($('paywallLimit')) $('paywallLimit').textContent = (CFG.subscription && CFG.subscription.trialGenerations) || 5;
+    if ($('paywallChars')) $('paywallChars').textContent = (CFG.subscription && CFG.subscription.freeMaxChars) || 300;
+  }
+
+  function showPaywall(reason) {
+    const m = $('paywall');
+    if (!m) return;
+    m.hidden = false;
+    m.dataset.reason = reason || '';
+  }
+  function hidePaywall() { if ($('paywall')) $('paywall').hidden = true; }
+
+  function goSubscribe() {
+    const url = CFG.subscription && CFG.subscription.checkoutUrl;
+    if (url) window.open(url, '_blank', 'noopener');
+    else {
+      hidePaywall();
+      switchTab('account');
+      setStatus('لسه مفيش رابط دفع متظبط — تقدر تضيفه من js/config.js', '');
+    }
+  }
+
+  /* ------------------------- التنقل ------------------------- */
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.tab === name);
+    });
+    ['tts', 'vc', 'account'].forEach(function (p) {
+      const el = $('tab-' + p);
+      if (el) el.hidden = p !== name;
+    });
+  }
+
+  /* ------------------------- الأصوات ------------------------- */
+  function fillVoices() {
+    const sel = $('voiceSelect');
+    if (!sel) return;
+    sel.innerHTML = '';
+    const voices = state.engine.voices && state.engine.voices.length
+      ? state.engine.voices
+      : (state.engine.refreshVoices ? state.engine.refreshVoices() : []);
+    if (!voices.length) {
+      const o = document.createElement('option');
+      o.textContent = 'مفيش أصوات متاحة في المتصفح ده';
+      o.value = '';
+      sel.appendChild(o);
+      return;
+    }
+    voices.forEach(function (v) {
+      const o = document.createElement('option');
+      o.value = v.id;
+      o.textContent = v.label;
+      sel.appendChild(o);
+    });
+    if ($('engineBadge')) $('engineBadge').textContent = state.engine.label + ' · ' + voices.length + ' صوت';
+    if ($('engineFoot')) $('engineFoot').textContent = 'المحرك: ' + state.engine.label;
+  }
+
+  /* ------------------------- نص ← صوت ------------------------- */
+  const EXAMPLES = [
+    'لو بتدور على أكل بيتي طعمه زي بيت مامتك، مطعمنا مستنيك كل يوم من الضهر.',
+    'يا جماعة العرض ده مش هيتكرر، اتصل بينا دلوقتي واحجز مكانك.',
+    'اشترك النهاردة وخد شهر مجاني، ومن غير أي التزام.',
+    'كل حاجة بتبدأ بفكرة، واحنا بنساعدك تحوّل فكرتك لمشروع ناجح.'
+  ];
+
+  function renderExamples() {
+    const box = $('examples');
+    if (!box) return;
+    EXAMPLES.forEach(function (t) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = t.length > 38 ? t.slice(0, 38) + '…' : t;
+      b.addEventListener('click', function () {
+        $('text').value = t;
+        updateCounter();
+        $('text').focus();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function updateCounter() {
+    const t = $('text').value;
+    $('counter').textContent = t.length + ' / ' + Gate.maxChars() + ' حرف';
+    $('counter').style.color = t.length > Gate.maxChars() ? 'var(--danger)' : '';
+  }
+
+  function setStatus(msg, kind) {
+    const el = $('status');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function fmtDur(sec) {
+    if (!isFinite(sec)) return '';
+    const m = Math.floor(sec / 60), s = Math.round(sec % 60);
+    return m + ':' + String(s).padStart(2, '0');
+  }
+
+  async function generate() {
+    const text = $('text').value.trim();
+    if (!text) { setStatus('اكتب نص الأول', 'error'); return; }
+    const block = Gate.blocked(text);
+    if (block) { showPaywall(block); return; }
+    if (text.length > CFG.limits.maxChars) {
+      setStatus('النص أطول من ' + CFG.limits.maxChars + ' حرف', 'error');
+      return;
+    }
+
+    const btn = $('generateBtn');
+    btn.disabled = true;
+    setStatus('بيتولّد الصوت…');
+    $('result').hidden = true;
+
+    try {
+      const res = await state.engine.synthesize({
+        text: text,
+        voice: $('voiceSelect').value,
+        rate: Number($('rate').value),
+        pitch: Number($('pitch').value)
+      });
+
+      if (res.previewOnly) {
+        setStatus('اتشغّل بصوت المتصفح — ده معاينة بس من غير ملف للتحميل. غيّر المحرك لأصوات مايكروسوفت عشان تحمّل MP3.', '');
+        return;
+      }
+
+      if (state.lastUrl) URL.revokeObjectURL(state.lastUrl);
+      state.lastUrl = URL.createObjectURL(res.blob);
+      $('player').src = state.lastUrl;
+      $('downloadBtn').href = state.lastUrl;
+      $('downloadBtn').download = 'voice-over-' + Date.now() + '.mp3';
+      $('result').hidden = false;
+      $('resultMeta').textContent = Math.round(res.blob.size / 1024) + ' كيلوبايت · ' + (res.engine === 'edge' ? 'أصوات مايكروسوفت' : res.engine);
+      Gate.inc();
+      setStatus('تم — الصوت جاهز', 'ok');
+      $('player').play().catch(function () {});
+    } catch (e) {
+      setStatus((e && e.message) || 'حصل خطأ', 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  /* ------------------------- تغيير الصوت ------------------------- */
+  function renderPresets() {
+    const box = $('presets');
+    if (!box) return;
+    window.VoiceChange.presets.forEach(function (p) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (p.id === state.vcPreset ? ' active' : '');
+      b.textContent = p.label;
+      b.dataset.id = p.id;
+      b.addEventListener('click', function () {
+        state.vcPreset = p.id;
+        box.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('active', c.dataset.id === p.id); });
+      });
+      box.appendChild(b);
+    });
+  }
+
+  async function loadAudioFile(file) {
+    if (!file) return;
+    if (file.size > CFG.limits.maxUploadMB * 1024 * 1024) {
+      $('vcStatus').textContent = 'الملف أكبر من ' + CFG.limits.maxUploadMB + ' ميجا';
+      return;
+    }
+    try {
+      const ab = await file.arrayBuffer();
+      state.vcBuffer = await window.VoiceChange.decode(ab);
+      if (state.vcBeforeUrl) URL.revokeObjectURL(state.vcBeforeUrl);
+      state.vcBeforeUrl = URL.createObjectURL(file);
+      $('vcBefore').src = state.vcBeforeUrl;
+      $('fileInfo').textContent = file.name + ' · ' + fmtDur(state.vcBuffer.duration) + ' · ' + Math.round(file.size / 1024) + ' كيلوبايت';
+      $('convertBtn').disabled = false;
+      $('vcResult').hidden = false;
+      $('vcAfter').removeAttribute('src');
+      $('vcDownload').setAttribute('href', '#');
+      $('vcStatus').textContent = 'الملف جاهز — اختار الصوت الجديد واضغط «غيّر الصوت»';
+      $('vcStatus').className = 'status';
+    } catch (e) {
+      $('vcStatus').textContent = 'مش عارف أقرا الملف ده — جرّب MP3 أو WAV';
+      $('vcStatus').className = 'status error';
+    }
+  }
+
+  async function convertVoice() {
+    if (!state.vcBuffer) return;
+    const preset = window.VoiceChange.presets.find(function (p) { return p.id === state.vcPreset; }) ||
+      window.VoiceChange.presets[0];
+    const btn = $('convertBtn');
+    btn.disabled = true;
+    $('vcStatus').textContent = 'بيتغيّر الصوت…';
+    $('vcStatus').className = 'status';
+    try {
+      const out = await window.VoiceChange.process(state.vcBuffer, preset);
+      const wav = window.VoiceChange.encodeWav(out);
+      if (state.vcAfterUrl) URL.revokeObjectURL(state.vcAfterUrl);
+      state.vcAfterUrl = URL.createObjectURL(wav);
+      $('vcAfter').src = state.vcAfterUrl;
+      $('vcDownload').href = state.vcAfterUrl;
+      $('vcDownload').download = 'voice-changed-' + preset.id + '.wav';
+      $('vcMeta').textContent = preset.label + ' · ' + fmtDur(out.duration) + ' · ' + Math.round(wav.size / 1024) + ' كيلوبايت';
+      $('vcResult').hidden = false;
+      $('vcStatus').textContent = 'تم التغيير';
+      $('vcStatus').className = 'status ok';
+    } catch (e) {
+      $('vcStatus').textContent = (e && e.message) || 'حصل خطأ في المعالجة';
+      $('vcStatus').className = 'status error';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function toggleRecord() {
+    const btn = $('recordBtn');
+    if (state.recorder && state.recorder.state === 'recording') {
+      state.recorder.stop();
+      btn.textContent = 'سجّل من المايك';
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      state.chunks = [];
+      rec.ondataavailable = function (e) { if (e.data.size) state.chunks.push(e.data); };
+      rec.onstop = function () {
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        const blob = new Blob(state.chunks, { type: rec.mimeType || 'audio/webm' });
+        const file = new File([blob], 'recording.webm', { type: blob.type });
+        loadAudioFile(file);
+      };
+      rec.start();
+      state.recorder = rec;
+      btn.textContent = 'إيقاف التسجيل';
+      $('vcStatus').textContent = 'بيسجّل… اتكلم وبعدها اضغط إيقاف';
+    } catch (e) {
+      $('vcStatus').textContent = 'المايك مش متاح في المتصفح ده';
+      $('vcStatus').className = 'status error';
+    }
+  }
+
+  /* ------------------------- التهيئة ------------------------- */
+  function init() {
+    renderGateCopy();
+    renderUsage();
+    fillVoices();
+    renderExamples();
+    renderPresets();
+    updateCounter();
+
+    document.querySelectorAll('.tab').forEach(function (b) {
+      b.addEventListener('click', function () { switchTab(b.dataset.tab); });
+    });
+
+    $('text').addEventListener('input', updateCounter);
+    $('clearBtn').addEventListener('click', function () {
+      $('text').value = '';
+      updateCounter();
+      setStatus('');
+      $('result').hidden = true;
+    });
+
+    $('rate').addEventListener('input', function () {
+      $('rateOut').textContent = this.value === '0' ? 'عادي' : (this.value > 0 ? '+' : '') + this.value + '%';
+    });
+    $('pitch').addEventListener('input', function () {
+      $('pitchOut').textContent = this.value === '0' ? 'عادي' : (this.value > 0 ? '+' : '') + this.value + ' Hz';
+    });
+
+    $('generateBtn').addEventListener('click', generate);
+    $('stopBtn').addEventListener('click', function () {
+      if (window.speechSynthesis) speechSynthesis.cancel();
+    });
+
+    $('pickBtn').addEventListener('click', function () { $('audioInput').click(); });
+    $('audioInput').addEventListener('change', function (e) { loadAudioFile(e.target.files[0]); });
+    $('recordBtn').addEventListener('click', toggleRecord);
+    $('convertBtn').addEventListener('click', convertVoice);
+
+    const dz = $('dropzone');
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.add('drag'); });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.remove('drag'); });
+    });
+    dz.addEventListener('drop', function (e) {
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) loadAudioFile(e.dataTransfer.files[0]);
+    });
+
+    $('subscribeBtn').addEventListener('click', goSubscribe);
+    $('paywallSubscribe').addEventListener('click', goSubscribe);
+    $('paywallClose').addEventListener('click', hidePaywall);
+    $('resetUsage').addEventListener('click', function () { Gate.reset(); });
+
+    if (window.speechSynthesis) {
+      speechSynthesis.onvoiceschanged = function () {
+        if (state.engineId === 'browser') fillVoices();
+      };
+    }
+
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+
+    window.addEventListener('beforeunload', function () {
+      [state.lastUrl, state.vcBeforeUrl, state.vcAfterUrl].forEach(function (u) { if (u) URL.revokeObjectURL(u); });
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+
+</script>
+</body>
+</html>
